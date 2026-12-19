@@ -1,41 +1,35 @@
-import zengl
+import moderngl
 
 
 def make_mesh(uniform_buffer, model, framebuffer, blending=False):
-    ctx = zengl.context()
+    ctx = moderngl.get_context()
     vertex_buffer = ctx.buffer(open(model, 'rb').read())
     blend = None
     if blending:
         blend = {
-            'enable': True,
-            'src_color': 'src_alpha',
-            'dst_color': 'one_minus_src_alpha',
+            'src': 'src_alpha',
+            'dst': 'one_minus_src_alpha',
+            'src_alpha': 'one',
+            'dst_alpha': 'zero',
         }
-    return ctx.pipeline(
-        vertex_shader=open('shaders/mesh.vert').read(),
-        fragment_shader=open('shaders/mesh.frag').read(),
-        layout=[
-            {
-                'name': 'Common',
-                'binding': 0,
-            },
-        ],
-        resources=[
-            {
-                'type': 'uniform_buffer',
-                'binding': 0,
-                'buffer': uniform_buffer,
-            },
-        ],
+    pipeline = ctx.pipeline(
+        'mesh.vert',
+        'mesh.frag',
+        uniform_buffers={'Common': 0},
         uniforms={
-            'Position': [0.0, 0.0, 0.0],
-            'Rotation': [0.0, 0.0, 0.0, 0.0],
-            'Alpha': 1.0,
+            'Position': 'vec3',
+            'Rotation': 'vec4',
+            'Alpha': 'float',
         },
-        blend=blend,
+        vertex_array=ctx.vertex_array(vertex_buffer.bind('3f 3f 3f', 0, 1, 2)),
         framebuffer=framebuffer,
-        topology='triangles',
+        resources=ctx.resources(uniform_buffers={0: uniform_buffer}),
+        vertices=vertex_buffer.size // 36,
+        depth_test=True,
         cull_face='back',
-        vertex_buffers=zengl.bind(vertex_buffer, '3f 3f 3f', 0, 1, 2),
-        vertex_count=vertex_buffer.size // zengl.calcsize('3f 3f 3f'),
+        blend=blend,
     )
+    pipeline['Position'] = (0.0, 0.0, 0.0)
+    pipeline['Rotation'] = (0.0, 0.0, 0.0, 0.0)
+    pipeline['Alpha'] = 1.0
+    return pipeline

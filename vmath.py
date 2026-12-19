@@ -1,7 +1,7 @@
 import random
 from math import sin, cos, sqrt, pi
 import numpy as np
-import zengl
+import moderngl
 
 
 def quatmul(a, b):
@@ -78,7 +78,7 @@ def rand(a, b):
 
 
 def unproject(eye, target, aspect, fov, x, y):
-    mat = zengl.camera(eye, target, aspect=aspect, fov=fov)
+    mat = moderngl.camera(eye, target, aspect=aspect, fov=fov)
     mat = np.frombuffer(mat, dtype='f4').reshape(4, 4).T
     mat = np.linalg.inv(mat)
     a = mat @ (x, y, -1.0, 1.0)

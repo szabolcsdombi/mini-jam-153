@@ -1,39 +1,28 @@
 import struct
 
-import zengl
+import moderngl
 import vmath
 
 
 class Smoke:
     def __init__(self, uniform_buffer, model, framebuffer):
-        ctx = zengl.context()
+        ctx = moderngl.get_context()
         self.instance = struct.Struct('3f 4f 1f 3f')
         self.vertex_buffer = ctx.buffer(open(model, 'rb').read())
         self.instance_buffer = ctx.buffer(size=self.instance.size * 10000)
         self.pipeline = ctx.pipeline(
-            vertex_shader=open('shaders/particles.vert').read(),
-            fragment_shader=open('shaders/particles.frag').read(),
-            layout=[
-                {
-                    'name': 'Common',
-                    'binding': 0,
-                },
-            ],
-            resources=[
-                {
-                    'type': 'uniform_buffer',
-                    'binding': 0,
-                    'buffer': uniform_buffer,
-                },
-            ],
+            'particles.vert',
+            'particles.frag',
+            uniform_buffers={'Common': 0},
+            vertex_array=ctx.vertex_array([
+                *self.vertex_buffer.bind('3f 3f 12x', 0, 1),
+                *self.instance_buffer.bind('3f 4f 1f 3f /i', 2, 3, 4, 5),
+            ]),
             framebuffer=framebuffer,
-            topology='triangles',
+            resources=ctx.resources(uniform_buffers={0: uniform_buffer}),
+            vertices=self.vertex_buffer.size // 36,
+            depth_test=True,
             cull_face='back',
-            vertex_buffers=[
-                *zengl.bind(self.vertex_buffer, '3f 3f 3f', 0, 1, -1),
-                *zengl.bind(self.instance_buffer, '3f 4f 1f 3f /i', 2, 3, 4, 5),
-            ],
-            vertex_count=self.vertex_buffer.size // zengl.calcsize('3f 3f 3f'),
         )
         self.instances = []
 
@@ -56,5 +45,5 @@ class Smoke:
         for position, velocity, rotation, scale, color, lifetime in self.instances:
             data.extend(self.instance.pack(*position, *rotation, scale, *color))
         self.instance_buffer.write(data)
-        self.pipeline.instance_count = len(self.instances)
-        self.pipeline.render()
+        self.pipeline.instances = len(self.instances)
+        self.pipeline.run()

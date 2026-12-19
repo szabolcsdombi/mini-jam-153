@@ -133,7 +133,7 @@ void main() {
 
     vec3 origin = to_scene(position);
     vec3 ray = to_scene(direction);
-    if (ray.y >= 0.0) {
+    if (ray.y > -0.002) {
         vec3 C = get_atmosphere(ray) + getSun(ray);
         out_color = vec4(aces_tonemap(C * 2.0), cut_alpha);
         return;

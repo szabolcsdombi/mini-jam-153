@@ -1,20 +1,21 @@
-import zengl
+import moderngl
 
 
 def make_shade(framebuffer):
-    ctx = zengl.context()
-    return ctx.pipeline(
-        vertex_shader=open('shaders/shade.vert').read(),
-        fragment_shader=open('shaders/shade.frag').read(),
-        uniforms={
-            'Color': [0.0, 0.0, 0.0, 0.0],
-        },
-        blend={
-            'enable': True,
-            'src_color': 'src_alpha',
-            'dst_color': 'one_minus_src_alpha',
-        },
+    ctx = moderngl.get_context()
+    pipeline = ctx.pipeline(
+        'shade.vert',
+        'shade.frag',
+        uniforms={'Color': 'vec4'},
+        vertex_array=ctx.empty_vertex_array,
         framebuffer=framebuffer,
-        topology='triangles',
-        vertex_count=3,
+        vertices=3,
+        blend={
+            'src': 'src_alpha',
+            'dst': 'one_minus_src_alpha',
+            'src_alpha': 'one',
+            'dst_alpha': 'zero',
+        },
     )
+    pipeline['Color'] = (0.0, 0.0, 0.0, 0.0)
+    return pipeline
